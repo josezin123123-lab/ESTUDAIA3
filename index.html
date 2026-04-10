@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EstudaAI — Análise Inteligente de PDFs</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy-deepest: #020b18;
+    --navy-deep: #050f1f;
+    --navy-dark: #081529;
+    --navy-mid: #0c1f3d;
+    --navy-base: #102850;
+    --navy-accent: #163563;
+    --blue-vivid: #1e6db5;
+    --blue-bright: #2980d9;
+    --blue-light: #4fa3f7;
+    --blue-glow: #7dc5ff;
+    --cyan: #00c2ff;
+    --text-primary: #e8f4ff;
+    --text-secondary: #8ab4d4;
+    --text-muted: #4a7090;
+    --border: rgba(30, 109, 181, 0.25);
+    --border-bright: rgba(79, 163, 247, 0.4);
+    --glass: rgba(8, 21, 41, 0.85);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy-deepest);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND EFFECT */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(ellipse, rgba(21, 90, 180, 0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(0, 194, 255, 0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2.5rem;
+    background: rgba(2, 11, 24, 0.8);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { color: var(--blue-light); }
+
+  .nav-tag {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6rem 1.5rem 2rem;
+    text-align: center;
+  }
+
+  .hero-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--cyan);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hero-label::before, .hero-label::after {
+    content: '';
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: var(--cyan);
+    opacity: 0.5;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    max-width: 760px;
+    margin-bottom: 1.2rem;
+    color: var(--text-primary);
+  }
+
+  h1 .accent {
+    color: var(--blue-light);
+  }
+
+  .hero-sub {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  /* UPLOAD ZONE */
+  .upload-wrapper {
+    width: 100%;
+    max-width: 700px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border-bright);
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    background: rgba(8, 21, 41, 0.6);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-btn-fake {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--blue-vivid), var(--blue-bright));
+    color: white;
+    padding: 0.65rem 1.6rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    pointer-events: none;
+    margin-top: 0.5rem;
+    letter-spacing: 0.01em;
+  }
+
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(79, 163, 247, 0.05) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .upload-zone:hover::before, .upload-zone.dragover::before { opacity: 1; }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--blue-light);
+    background: rgba(14, 30, 58, 0.8);
+  }
+
+  .upload-icon {
+    width: 56px; height: 56px;
+    margin: 0 auto 1rem;
+    background: linear-gradient(135deg, var(--navy-accent), var(--blue-vivid));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+  }
+
+  .upload-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.4rem;
+  }
+
+  .upload-sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.2rem;
+  }
+
+
+
+  #fileInput {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 10;
+  }
+
+  /* FILE LIST */
+  .file-list {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+  }
+
+  .file-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    max-width: 200px;
+    overflow: hidden;
+  }
+
+  .file-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-chip-remove {
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color 0.2s;
+  }
+
+  .file-chip-remove:hover { color: #ff6b6b; }
+
+  /* ANALYZE BUTTON */
+  .analyze-btn {
+    display: none;
+    margin: 1.5rem auto 0;
+    background: linear-gradient(135deg, var(--blue-vivid), var(--cyan));
+    color: var(--navy-deepest);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0.9rem 3rem;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.25s;
+  }
+
+  .analyze-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 194, 255, 0.3);
+  }
+
+  .analyze-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* MODE TABS */
+  .mode-tabs {
+    display: none;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 2rem auto;
+    flex-wrap: wrap;
+    max-width: 700px;
+  }
+
+  .mode-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.2rem;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--navy-mid);
+    color: var(--text-secondary);
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .mode-tab:hover, .mode-tab.active {
+    background: var(--navy-accent);
+    border-color: var(--blue-bright);
+    color: var(--blue-light);
+  }
+
+  /* RESULTS */
+  #results {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+    display: none;
+  }
+
+  .result-card {
+    background: rgba(8, 21, 41, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    backdrop-filter: blur(8px);
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--navy-accent), var(--blue-vivid));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .result-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .result-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.1rem;
+  }
+
+  .result-body {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.75;
+    white-space: pre-wrap;
+  }
+
+  /* MIND MAP */
+  .mindmap-container {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 0.5rem;
+  }
+
+  .mindmap-svg {
+    min-width: 700px;
+    height: auto;
+    width: 100%;
+  }
+
+  /* FLASHCARDS */
+  .flashcards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .flashcard {
+    perspective: 900px;
+    cursor: pointer;
+    height: 160px;
+  }
+
+  .flashcard-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+  }
+
+  .flashcard.flipped .flashcard-inner {
+    transform: rotateY(180deg);
+  }
+
+  .flashcard-front, .flashcard-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 14px;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .flashcard-front {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+  }
+
+  .flashcard-back {
+    background: linear-gradient(135deg, var(--navy-accent), rgba(16, 40, 80, 0.9));
+    border: 1px solid var(--blue-vivid);
+    transform: rotateY(180deg);
+  }
+
+  .fc-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--blue-light);
+    margin-bottom: 0.6rem;
+  }
+
+  .fc-text {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+
+  .fc-hint {
+    margin-top: 0.8rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  /* YOUTUBE */
+  .yt-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .yt-card {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.25s;
+  }
+
+  .yt-card:hover {
+    border-color: var(--blue-bright);
+    transform: translateY(-2px);
+    background: var(--navy-accent);
+  }
+
+  .yt-thumb {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: linear-gradient(135deg, var(--navy-base), var(--navy-accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .yt-play {
+    width: 48px; height: 48px;
+    background: rgba(255, 0, 0, 0.85);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+  }
+
+  .yt-info {
+    padding: 0.9rem 1rem;
+    flex: 1;
+  }
+
+  .yt-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.4;
+    margin-bottom: 0.4rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .yt-channel {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  /* LOADING */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(2, 11, 24, 0.92);
+    backdrop-filter: blur(10px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .loading-overlay.active { display: flex; }
+
+  .spinner {
+    width: 56px; height: 56px;
+    border: 3px solid var(--navy-mid);
+    border-top: 3px solid var(--blue-light);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+  }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .loading-step {
+    transition: color 0.3s;
+  }
+
+  .loading-step.done { color: var(--cyan); }
+  .loading-step.active { color: var(--blue-light); }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  /* ERROR */
+  .error-banner {
+    display: none;
+    background: rgba(227, 50, 50, 0.1);
+    border: 1px solid rgba(227, 50, 50, 0.3);
+    color: #ff8080;
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    margin: 1rem auto;
+    max-width: 700px;
+    font-size: 0.9rem;
+    z-index: 1;
+    position: relative;
+  }
+
+  @media (max-width: 600px) {
+    nav { padding: 1rem 1.2rem; }
+    h1 { font-size: 2rem; }
+    .result-card { padding: 1.3rem; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) {
+    .flashcards-grid { grid-template-columns: repeat(2, 1fr); }
+    .yt-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 0.8rem 1.2rem; }
+    .nav-tag { display: none; }
+    h1 { font-size: 1.9rem; }
+    .hero-sub { font-size: 0.95rem; }
+    .hero { padding: 5rem 1rem 2rem; }
+    .upload-zone { padding: 2rem 1.2rem; }
+    .mode-tabs { gap: 0.4rem; padding: 0 1rem; }
+    .mode-tab { padding: 0.5rem 0.9rem; font-size: 0.82rem; }
+    #results { padding: 0 1rem 3rem; }
+    .result-card { padding: 1.2rem; }
+    .flashcards-grid { grid-template-columns: 1fr; }
+    .yt-grid { grid-template-columns: 1fr; }
+    .mindmap-svg { min-width: 500px; }
+  }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 1.6rem; }
+    .hero-label { font-size: 0.65rem; }
+    .upload-title { font-size: 1rem; }
+    .analyze-btn { padding: 0.8rem 2rem; font-size: 0.92rem; }
+    .mode-tab span { display: none; }
+    .result-title { font-size: 0.95rem; }
+    .result-body { font-size: 0.88rem; }
+    .flashcard { height: 140px; }
+  }
+
+  /* CONTENT TITLE BANNER */
+  .content-title-banner {
+    display: none;
+    text-align: center;
+    margin: 0 auto 1.5rem;
+    max-width: 900px;
+    padding: 0 1.5rem;
+  }
+  .content-title-banner h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+  .content-title-banner p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+
+  /* MORE FLASHCARDS BTN */
+  .more-fc-wrap {
+    margin-top: 1.5rem;
+    text-align: center;
+  }
+  .more-fc-btn {
+    background: none;
+    border: 1px solid var(--border-bright);
+    color: var(--blue-light);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 0.65rem 1.8rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .more-fc-btn:hover {
+    background: var(--navy-accent);
+    border-color: var(--blue-bright);
+  }
+  .more-fc-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .fc-loading {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.6rem;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Estuda<span>AI</span></div>
+  <div class="nav-tag">✦ Powered by Claude</div>
+</nav>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Analisando seus documentos…</div>
+  <div class="loading-steps">
+    <div class="loading-step" id="step1">📄 Lendo os PDFs…</div>
+    <div class="loading-step" id="step2">🚀 Enviando para análise…</div>
+    <div class="loading-step" id="step3">🧠 IA processando o conteúdo…</div>
+    <div class="loading-step" id="step4">⚙️ Organizando os resultados…</div>
+    <div class="loading-step" id="step5">✅ Quase pronto!</div>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-label">Inteligência Artificial para Estudos</div>
+  <h1>Transforme seus <span class="accent">PDFs</span> em conhecimento real</h1>
+  <p class="hero-sub">Faça upload de quantos PDFs quiser. O EstudaAI gera resumos, mapas mentais, flashcards e indica os melhores vídeos do YouTube.</p>
+
+  <div class="upload-wrapper">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept=".pdf" multiple>
+      <div class="upload-icon">📚</div>
+      <div class="upload-title">Clique aqui ou arraste seus PDFs</div>
+      <div class="upload-sub">múltiplos arquivos aceitos</div>
+      <div class="upload-btn-fake">Selecionar PDFs</div>
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeFiles()">
+      ✦ Analisar documentos
+    </button>
+  </div>
+</section>
+
+<div class="error-banner" id="errorBanner"></div>
+
+<div class="content-title-banner" id="contentTitleBanner">
+  <h2 id="contentTitleText"></h2>
+  <p id="contentTitleSub"></p>
+</div>
+
+<div class="mode-tabs" id="modeTabs">
+  <button class="mode-tab active" data-mode="summary">📋 Resumo</button>
+  <button class="mode-tab" data-mode="mindmap">🗺️ Mapa Mental</button>
+  <button class="mode-tab" data-mode="flashcards">🃏 Flashcards</button>
+  <button class="mode-tab" data-mode="youtube">🎬 YouTube</button>
+</div>
+
+<div id="results">
+  <div class="result-card" id="panel-summary" style="display:none">
+    <div class="result-header">
+      <div class="result-icon">📋</div>
+      <div>
+        <div class="result-title">Resumo Inteligente</div>
+        <div class="result-subtitle">Síntese dos principais conteúdos</div>
+      </div>
+    </div>
+    <div class="result-body" id="summary-content"></div>
+  </div>
+
+  <div class="result-card" id="panel-mindmap" style="display:none">
+    <div class="result-header">
+      <div class="result-icon">🗺️</div>
+      <div>
+        <div class="result-title">Mapa Mental</div>
+        <div class="result-subtitle">Visualização hierárquica dos temas</div>
+      </div>
+    </div>
+    <div class="mindmap-container">
+      <svg class="mindmap-svg" id="mindmapSvg" viewBox="0 0 1000 660" style="height:auto"></svg>
+    </div>
+  </div>
+
+  <div class="result-card" id="panel-flashcards" style="display:none">
+    <div class="result-header">
+      <div class="result-icon">🃏</div>
+      <div>
+        <div class="result-title">Flashcards</div>
+        <div class="result-subtitle">Clique em cada card para ver a resposta</div>
+      </div>
+    </div>
+    <div class="flashcards-grid" id="flashcardsGrid"></div>
+    <div class="more-fc-wrap">
+      <button class="more-fc-btn" id="moreFcBtn" onclick="generateMoreFlashcards()" style="display:none">
+        ✦ Gerar mais flashcards
+      </button>
+      <div class="fc-loading" id="fcLoading" style="display:none">⏳ Gerando novos flashcards…</div>
+    </div>
+  </div>
+
+  <div class="result-card" id="panel-youtube" style="display:none">
+    <div class="result-header">
+      <div class="result-icon">🎬</div>
+      <div>
+        <div class="result-title">Vídeos Recomendados</div>
+        <div class="result-subtitle">Conteúdo complementar no YouTube</div>
+      </div>
+    </div>
+    <div class="yt-grid" id="ytGrid"></div>
+  </div>
+</div>
+
+<footer>EstudaAI &copy; 2025 — Aprendizado potencializado por IA</footer>
+
+<script>
+const files = [];
+let globalPdfBlocks = [];
+let globalFlashcards = [];
+let globalFlashcardCount = 0;
+
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const modeTabs = document.getElementById('modeTabs');
+const results = document.getElementById('results');
+const loading = document.getElementById('loading');
+const errorBanner = document.getElementById('errorBanner');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  addFiles([...e.dataTransfer.files].filter(f => f.type === 'application/pdf'));
+});
+fileInput.addEventListener('change', () => addFiles([...fileInput.files]));
+
+function addFiles(newFiles) {
+  for (const f of newFiles) {
+    if (!files.find(x => x.name === f.name)) files.push(f);
+  }
+  renderFileList();
+}
+
+function removeFile(name) {
+  const idx = files.findIndex(f => f.name === name);
+  if (idx !== -1) files.splice(idx, 1);
+  renderFileList();
+}
+
+function renderFileList() {
+  fileList.innerHTML = files.map(f => `
+    <div class="file-chip">
+      <span style="font-size:0.9rem">📄</span>
+      <span class="file-chip-name">${f.name}</span>
+      <span class="file-chip-remove" onclick="removeFile('${f.name.replace(/'/g, "\\'")}')">✕</span>
+    </div>
+  `).join('');
+  analyzeBtn.style.display = files.length > 0 ? 'block' : 'none';
+}
+
+async function toBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+function showError(msg) {
+  errorBanner.style.display = 'block';
+  errorBanner.textContent = '⚠️ ' + msg;
+}
+
+function hideError() { errorBanner.style.display = 'none'; }
+
+function setStep(n) {
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById('step' + i);
+    el.classList.remove('done', 'active');
+    if (i < n) el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  }
+}
+
+async function analyzeFiles() {
+  if (!files.length) return;
+  hideError();
+  loading.classList.add('active');
+  analyzeBtn.disabled = true;
+  setStep(1);
+
+  let summary = 'Não foi possível gerar o resumo.';
+  let mindmapData = { center: 'Conteúdo', branches: [] };
+  let flashcards = [];
+  let videos = [];
+
+  try {
+    // Lê os PDFs UMA vez
+    const pdfBlocks = [];
+    for (const f of files) {
+      const b64 = await toBase64(f);
+      pdfBlocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 }, title: f.name });
+    }
+    globalPdfBlocks = pdfBlocks;
+
+    setStep(2);
+
+    // Uma única chamada que gera tudo junto
+    const prompt = `Analise os PDFs enviados e responda SOMENTE com um JSON válido, sem markdown, sem nenhum texto fora do JSON. Use este formato exato:
+{
+  "titulo": "Nome completo e claro do conteúdo/disciplina/tema do documento",
+  "subtitulo": "Breve descrição do tipo de conteúdo (ex: 'História do Brasil — Ensino Médio')",
+  "resumo": "Resumo completo em português, organizado com emojis por tópico, cobrindo principais temas, conceitos, datas e conclusões. Seja detalhado e didático.",
+  "mapa": {
+    "center": "Tema Central",
+    "branches": [
+      {"label": "Ramo 1", "children": ["sub1", "sub2", "sub3"]},
+      {"label": "Ramo 2", "children": ["sub1", "sub2", "sub3"]},
+      {"label": "Ramo 3", "children": ["sub1", "sub2", "sub3"]},
+      {"label": "Ramo 4", "children": ["sub1", "sub2", "sub3"]},
+      {"label": "Ramo 5", "children": ["sub1", "sub2"]}
+    ]
+  },
+  "flashcards": [
+    {"pergunta": "Pergunta 1?", "resposta": "Resposta 1"},
+    {"pergunta": "Pergunta 2?", "resposta": "Resposta 2"},
+    {"pergunta": "Pergunta 3?", "resposta": "Resposta 3"},
+    {"pergunta": "Pergunta 4?", "resposta": "Resposta 4"},
+    {"pergunta": "Pergunta 5?", "resposta": "Resposta 5"},
+    {"pergunta": "Pergunta 6?", "resposta": "Resposta 6"}
+  ],
+  "videos": [
+    {"titulo": "Título do Vídeo 1", "canal": "Nome do Canal", "busca": "termos de busca youtube"},
+    {"titulo": "Título do Vídeo 2", "canal": "Nome do Canal", "busca": "termos de busca youtube"},
+    {"titulo": "Título do Vídeo 3", "canal": "Nome do Canal", "busca": "termos de busca youtube"},
+    {"titulo": "Título do Vídeo 4", "canal": "Nome do Canal", "busca": "termos de busca youtube"}
+  ]
+}`;
+
+    const blocks = [...pdfBlocks, { type: 'text', text: prompt }];
+
+    setStep(3);
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: blocks }]
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+    }
+
+    setStep(4);
+    const data = await res.json();
+    const raw = data.content?.find(b => b.type === 'text')?.text || '{}';
+
+    let parsed = {};
+    try {
+      parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    } catch(e) {
+      // tenta extrair o JSON mesmo que haja texto ao redor
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+    }
+
+    setStep(5);
+    summary     = parsed.resumo    || summary;
+    mindmapData = parsed.mapa      || mindmapData;
+    flashcards  = parsed.flashcards || flashcards;
+    videos      = parsed.videos    || videos;
+    globalFlashcards = [...flashcards];
+    globalFlashcardCount = flashcards.length;
+
+    // Exibe título do conteúdo
+    const titulo = parsed.titulo || '';
+    const subtitulo = parsed.subtitulo || '';
+    if (titulo) {
+      document.getElementById('contentTitleText').textContent = titulo;
+      document.getElementById('contentTitleSub').textContent = subtitulo;
+      document.getElementById('contentTitleBanner').style.display = 'block';
+    }
+
+  } catch (err) {
+    console.error(err);
+    showError('Erro ao processar: ' + err.message);
+  }
+
+  loading.classList.remove('active');
+  renderResults(summary, mindmapData, flashcards, videos);
+  analyzeBtn.disabled = false;
+}
+
+function renderResults(summary, mindmap, flashcards, videos) {
+  results.style.display = 'block';
+  modeTabs.style.display = 'flex';
+
+  // Summary — renderiza markdown básico
+  const summaryEl = document.getElementById('summary-content');
+  summaryEl.innerHTML = summary
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^#{1,3} (.+)$/gm, '<strong style="font-size:1.05em;color:var(--blue-light)">$1</strong>')
+    .replace(/\n/g, '<br>');
+  showPanel('summary');
+
+  // Mindmap SVG
+  drawMindmap(mindmap);
+
+  // Flashcards
+  renderFlashcardItems(flashcards || [], 0);
+  document.getElementById('moreFcBtn').style.display = 'inline-block';
+
+  // YouTube
+  const yg = document.getElementById('ytGrid');
+  yg.innerHTML = (videos || []).map(v => {
+    const q = encodeURIComponent(v.busca || v.titulo);
+    const url = `https://www.youtube.com/results?search_query=${q}`;
+    return `
+      <a href="${url}" target="_blank" class="yt-card">
+        <div class="yt-thumb">
+          <div class="yt-play">▶</div>
+        </div>
+        <div class="yt-info">
+          <div class="yt-title">${v.titulo}</div>
+          <div class="yt-channel">📺 ${v.canal || 'YouTube'}</div>
+        </div>
+      </a>
+    `;
+  }).join('');
+
+  // Tab switching
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      showPanel(tab.dataset.mode);
+    });
+  });
+
+  results.scrollIntoView({ behavior: 'smooth' });
+  analyzeBtn.disabled = false;
+}
+
+function showPanel(mode) {
+  ['summary', 'mindmap', 'flashcards', 'youtube'].forEach(m => {
+    document.getElementById('panel-' + m).style.display = m === mode ? 'block' : 'none';
+  });
+}
+
+function renderFlashcards(cards, container) {
+  container.innerHTML = cards.map((fc, i) => `
+    <div class="flashcard" onclick="this.classList.toggle('flipped')">
+      <div class="flashcard-inner">
+        <div class="flashcard-front">
+          <div class="fc-label">Pergunta ${i+1}</div>
+          <div class="fc-text">${fc.pergunta || fc.question || ''}</div>
+          <div class="fc-hint">Clique para ver a resposta</div>
+        </div>
+        <div class="flashcard-back">
+          <div class="fc-label">Resposta</div>
+          <div class="fc-text">${fc.resposta || fc.answer || ''}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function generateMoreFlashcards() {
+  if (!cachedPdfBlocks.length) return;
+  const btn = document.getElementById('moreFlashcardsBtn');
+  const fcLoading = document.getElementById('fcLoading');
+  btn.style.display = 'none';
+  fcLoading.style.display = 'block';
+
+  const existingQ = allFlashcards.map(fc => fc.pergunta || fc.question || '').join(' | ');
+  const prompt = `Com base nos PDFs enviados sobre "${currentTopic}", gere 6 novos flashcards de estudo que NÃO repitam estas perguntas já existentes: ${existingQ}
+Responda SOMENTE com JSON válido, sem markdown:
+{"flashcards":[{"pergunta":"...","resposta":"..."},{"pergunta":"...","resposta":"..."},{"pergunta":"...","resposta":"..."},{"pergunta":"...","resposta":"..."},{"pergunta":"...","resposta":"..."},{"pergunta":"...","resposta":"..."}]}`;
+
+  try {
+    const blocks = [...cachedPdfBlocks, { type: 'text', text: prompt }];
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: 2000, messages: [{ role: 'user', content: blocks }] })
+    });
+    const data = await res.json();
+    const raw = data.content?.find(b => b.type === 'text')?.text || '{}';
+    let parsed = {};
+    try { parsed = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch(e) { const m = raw.match(/\{[\s\S]*\}/); if (m) parsed = JSON.parse(m[0]); }
+    const newCards = parsed.flashcards || [];
+    allFlashcards = [...allFlashcards, ...newCards];
+    renderFlashcards(allFlashcards, document.getElementById('flashcardsGrid'));
+  } catch(e) {
+    console.error(e);
+  }
+  fcLoading.style.display = 'none';
+  btn.style.display = 'block';
+  btn.textContent = '✦ Gerar mais flashcards';
+}
+
+function renderFlashcardItems(cards, startIndex) {
+  const fg = document.getElementById('flashcardsGrid');
+  const newCards = cards.map((fc, i) => {
+    const n = startIndex + i + 1;
+    return `
+    <div class="flashcard" onclick="this.classList.toggle('flipped')">
+      <div class="flashcard-inner">
+        <div class="flashcard-front">
+          <div class="fc-label">Pergunta ${n}</div>
+          <div class="fc-text">${fc.pergunta || fc.question || ''}</div>
+          <div class="fc-hint">Clique para ver a resposta</div>
+        </div>
+        <div class="flashcard-back">
+          <div class="fc-label">Resposta</div>
+          <div class="fc-text">${fc.resposta || fc.answer || ''}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  if (startIndex === 0) {
+    fg.innerHTML = newCards;
+  } else {
+    fg.insertAdjacentHTML('beforeend', newCards);
+  }
+}
+
+async function generateMoreFlashcards() {
+  if (!globalPdfBlocks.length) return;
+  const btn = document.getElementById('moreFcBtn');
+  const fcLoading = document.getElementById('fcLoading');
+  btn.disabled = true;
+  fcLoading.style.display = 'block';
+
+  const existingPerguntas = globalFlashcards.map(f => f.pergunta || f.question || '').join('\n');
+  const prompt = `Com base nos PDFs enviados, gere 6 NOVOS flashcards que NÃO repitam as perguntas já existentes abaixo.
+
+Perguntas já existentes:
+${existingPerguntas}
+
+Responda SOMENTE com JSON válido, sem markdown:
+{"flashcards": [
+  {"pergunta": "Nova pergunta 1?", "resposta": "Resposta 1"},
+  {"pergunta": "Nova pergunta 2?", "resposta": "Resposta 2"},
+  {"pergunta": "Nova pergunta 3?", "resposta": "Resposta 3"},
+  {"pergunta": "Nova pergunta 4?", "resposta": "Resposta 4"},
+  {"pergunta": "Nova pergunta 5?", "resposta": "Resposta 5"},
+  {"pergunta": "Nova pergunta 6?", "resposta": "Resposta 6"}
+]}`;
+
+  try {
+    const blocks = [...globalPdfBlocks, { type: 'text', text: prompt }];
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: blocks }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.find(b => b.type === 'text')?.text || '{}';
+    let parsed = {};
+    try { parsed = JSON.parse(raw.replace(/```json|```/g, '').trim()); }
+    catch(e) { const m = raw.match(/\{[\s\S]*\}/); if (m) parsed = JSON.parse(m[0]); }
+    const newCards = parsed.flashcards || [];
+    const startIdx = globalFlashcards.length;
+    globalFlashcards = [...globalFlashcards, ...newCards];
+    renderFlashcardItems(newCards, startIdx);
+  } catch(err) {
+    console.error(err);
+  }
+
+  btn.disabled = false;
+  fcLoading.style.display = 'none';
+}
+
+function drawMindmap(data) {
+  const svg = document.getElementById('mindmapSvg');
+  svg.innerHTML = '';
+
+  const branches = data.branches || [];
+  const n = branches.length || 1;
+
+  // Canvas dinâmico: cresce com número de ramos e filhos
+  const maxChildren = Math.max(...branches.map(b => (b.children||[]).length), 1);
+  const W = Math.max(1000, n * 220);
+  const H = Math.max(660, n * 110 + maxChildren * 50);
+  const cx = W / 2, cy = H / 2;
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', H);
+
+  function svgEl(tag, attrs, text) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function addWrappedText(parent, txt, x, y, maxW, fontSize, fill, bold) {
+    const words = String(txt).split(' ');
+    const lines = [];
+    let cur = '';
+    const charW = fontSize * 0.56;
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (test.length * charW > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    const lineH = fontSize * 1.35;
+    const totalH = lines.length * lineH;
+    const startY = y - totalH / 2 + lineH / 2;
+    lines.forEach((line, i) => {
+      parent.appendChild(svgEl('text', {
+        x, y: startY + i * lineH,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'middle',
+        'font-family': 'DM Sans, sans-serif',
+        'font-size': fontSize,
+        'font-weight': bold ? '600' : '400',
+        fill
+      }, line));
+    });
+    return lines.length;
+  }
+
+  // Calcula raios adaptativos
+  const branchRadius = Math.min(220, Math.max(170, W * 0.22));
+  const childRadius  = Math.min(140, Math.max(110, branchRadius * 0.65));
+
+  // Centro
+  const centerText = data.center || 'Tema';
+  const centerRx = Math.max(85, Math.min(130, centerText.length * 5.2));
+  const cg = svgEl('g', {});
+  cg.appendChild(svgEl('ellipse', { cx, cy, rx: centerRx, ry: 42,
+    fill: '#1e6db5', stroke: '#4fa3f7', 'stroke-width': '2' }));
+  addWrappedText(cg, centerText, cx, cy, centerRx * 1.8, 13, '#e8f4ff', true);
+  svg.appendChild(cg);
+
+  const branchFills = ['#163563','#0e3060','#0c2b55','#112b50','#0d2748','#10305a','#14336a','#0b2a52'];
+
+  branches.forEach((branch, bi) => {
+    const angle = (2 * Math.PI / n) * bi - Math.PI / 2;
+    const bx = cx + Math.cos(angle) * branchRadius;
+    const by = cy + Math.sin(angle) * branchRadius;
+    const bw = Math.min(155, Math.max(115, (branch.label||'').length * 7 + 28));
+    const bh = 40;
+
+    // Linha bezier centro → ramo
+    const qx = cx + Math.cos(angle) * branchRadius * 0.45;
+    const qy = cy + Math.sin(angle) * branchRadius * 0.45;
+    svg.insertBefore(svgEl('path', {
+      d: `M${cx},${cy} Q${qx},${qy} ${bx},${by}`,
+      stroke: 'rgba(79,163,247,0.45)', 'stroke-width': '1.8', fill: 'none'
+    }), cg);
+
+    const bg = svgEl('g', {});
+    bg.appendChild(svgEl('rect', { x: bx-bw/2, y: by-bh/2, width: bw, height: bh,
+      rx: 11, fill: branchFills[bi%branchFills.length], stroke: '#2980d9', 'stroke-width': '1.2' }));
+    addWrappedText(bg, branch.label||'', bx, by, bw-12, 11.5, '#b8d9f8', true);
+    svg.appendChild(bg);
+
+    const children = branch.children || [];
+    if (!children.length) return;
+
+    // Spread angular: garante espaço suficiente entre filhos
+    const minSep = 0.42; // radianos mínimos entre filhos
+    const spreadTotal = Math.max(minSep * (children.length - 1), Math.min(Math.PI * 0.85, children.length * minSep));
+    const startAng = children.length === 1 ? angle : angle - spreadTotal / 2;
+
+    children.forEach((child, ci) => {
+      const cAngle = children.length === 1 ? angle : startAng + (spreadTotal / (children.length - 1)) * ci;
+      // Empurra filhos para fora do centro para não colidir com ramos de outros galhos
+      const cDist = childRadius + Math.max(0, (children.length - 2) * 8);
+      const chx = bx + Math.cos(cAngle) * cDist;
+      const chy = by + Math.sin(cAngle) * cDist;
+      const cw = Math.min(140, Math.max(95, String(child).length * 6.5 + 20));
+      const ch = 30;
+
+      svg.insertBefore(svgEl('line', {
+        x1: bx, y1: by, x2: chx, y2: chy,
+        stroke: 'rgba(79,163,247,0.25)', 'stroke-width': '1', fill: 'none'
+      }), bg);
+
+      const cg2 = svgEl('g', {});
+      cg2.appendChild(svgEl('rect', { x: chx-cw/2, y: chy-ch/2, width: cw, height: ch,
+        rx: 7, fill: '#091e3d', stroke: 'rgba(41,128,217,0.45)', 'stroke-width': '1' }));
+      addWrappedText(cg2, child||'', chx, chy, cw-10, 10, '#8ab4d4', false);
+      svg.appendChild(cg2);
+    });
+  });
+}
+
+</script>
+</body>
+</html>
